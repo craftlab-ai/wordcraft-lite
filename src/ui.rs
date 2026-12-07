@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
 use eframe::egui;
-use egui::{Align as EguiAlign, Align2, Color32, FontId, Frame, Key, Layout, Margin, RichText, Stroke, TextEdit, Vec2};
+use egui::{Align as EguiAlign, Align2, FontId, Frame, Key, Layout, Margin, RichText, Stroke, TextEdit, Vec2};
 
 use crate::cmd::{self, CommandId, ViewState};
-use crate::doc::{Align, Document, ListKind, ParaStyle};
+use crate::doc::{Align, Document, ListKind, ParaStyle, Paragraph};
 use crate::formats::{load_document, save_document};
 use crate::i18n::{Locale, Strings, strings};
 use crate::theme::{ThemeMode, Tokens};
@@ -253,7 +253,8 @@ impl WordCraftLiteApp {
                         ui.add_space(24.0);
                         let page_width = 720.0 * self.view.zoom;
                         let margin = (44.0 * self.view.zoom) as i8;
-                        Frame::new()
+                        let inner_width = (page_width - (margin as f32 * 2.0)).max(240.0);
+                        let page_resp = Frame::new()
                             .fill(tokens.page_bg)
                             .stroke(Stroke::new(1.0, tokens.page_border))
                             .shadow(egui::Shadow {
@@ -267,19 +268,34 @@ impl WordCraftLiteApp {
                                 ui.set_min_width(page_width);
                                 ui.set_max_width(page_width);
                                 ui.set_min_height(920.0 * self.view.zoom);
-                                self.render_paragraphs(ui, tokens);
+                                self.render_paragraphs(ui, tokens, inner_width);
+                                let remaining = ui.available_height().max(40.0);
+                                let (_rect, empty_resp) = ui.allocate_exact_size(
+                                    Vec2::new(inner_width, remaining),
+                                    egui::Sense::click(),
+                                );
+                                if empty_resp.clicked() && !self.doc.paragraphs.is_empty() {
+                                    let last = self.doc.paragraphs.len() - 1;
+                                    self.doc.active_para = last;
+                                    self.pending_focus_para = Some(last);
+                                }
                             });
+                        if page_resp.response.clicked() && !self.doc.paragraphs.is_empty() {
+                            let last = self.doc.paragraphs.len() - 1;
+                            self.doc.active_para = last;
+                            self.pending_focus_para = Some(last);
+                        }
                         ui.add_space(32.0);
                     });
                 });
             });
     }
 
-    fn render_paragraphs(&mut self, ui: &mut egui::Ui, tokens: &Tokens) {
+    fn render_paragraphs(&mut self, ui: &mut egui::Ui, tokens: &Tokens, inner_width: f32) {
         let mut numbered_counter = 0usize;
-        let len = self.doc.paragraphs.len();
+        let mut idx = 0usize;
 
-        for idx in 0..len {
+        while idx < self.doc.paragraphs.len() {
             let para = self.doc.paragraphs[idx].clone();
             let prefix = match para.list {
                 ListKind::Bullet => {
@@ -296,54 +312,125 @@ impl WordCraftLiteApp {
                 }
             };
 
-            let is_active = self.doc.active_para == idx;
-            let row_bg = if is_active { tokens.active_para_bg } else { Color32::TRANSPARENT };
+            let prefix_width = if prefix.is_empty() { 0.0 } else { 24.0 * self.view.zoom };
+            let text_width = (inner_width - prefix_width).max(120.0);
+            let size = para.style.default_size_pt() * self.view.zoom * 1.15;
 
-            Frame::new()
-                .fill(row_bg)
-                .corner_radius(4.0)
-                .inner_margin(Margin::symmetric(6, 4))
-                .show(ui, |ui| {
-                    ui.horizontal_top(|ui| {
-                        let size = para.style.default_size_pt() * self.view.zoom * 1.15;
-                        if !prefix.is_empty() {
-                            ui.label(RichText::new(prefix).size(size).color(tokens.text_muted));
-                        }
-                        let font = FontId::proportional(size);
-                        let text_color = if para.style == ParaStyle::Subtitle {
-                            tokens.text_muted
-                        } else {
-                            tokens.text_primary
-                        };
-                        let align = match para.align {
-                            Align::Left => Align2::LEFT_TOP,
-                            Align::Center => Align2::CENTER_TOP,
-                            Align::Right => Align2::RIGHT_TOP,
-                        };
+            ui.horizontal_top(|ui| {
+                if !prefix.is_empty() {
+                    ui.add_sized(
+                        Vec2::new(prefix_width, size * 1.4),
+                        egui::Label::new(RichText::new(prefix).size(size).color(tokens.text_muted)),
+                    );
+                }
+                let font = FontId::proportional(size);
+                let text_color = if para.style == ParaStyle::Subtitle {
+                    tokens.text_muted
+                } else {
+                    tokens.text_primary
+                };
+                let align = match para.align {
+                    Align::Left => Align2::LEFT_TOP,
+                    Align::Center => Align2::CENTER_TOP,
+                    Align::Right => Align2::RIGHT_TOP,
+                };
 
-                        let editor = TextEdit::multiline(&mut self.doc.paragraphs[idx].text)
-                            .frame(Frame::NONE)
-                            .font(font)
-                            .text_color(text_color)
-                            .align(align)
-                            .desired_width(f32::INFINITY)
-                            .desired_rows(1);
+                let output = TextEdit::multiline(&mut self.doc.paragraphs[idx].text)
+                    .id_source(("para_edit", idx))
+                    .frame(Frame::NONE)
+                    .font(font)
+                    .text_color(text_color)
+                    .align(align)
+                    .desired_width(text_width)
+                    .desired_rows(1)
+                    .show(ui);
 
-                        let resp = ui.add(editor);
-                        if self.pending_focus_para == Some(idx) {
-                            resp.request_focus();
-                            self.pending_focus_para = None;
-                        }
-                        if resp.gained_focus() {
-                            self.doc.active_para = idx;
-                        }
-                        if resp.changed() {
-                            self.doc.dirty = true;
-                        }
-                    });
-                });
+                let resp = output.response;
+                if self.pending_focus_para == Some(idx) {
+                    resp.request_focus();
+                    self.pending_focus_para = None;
+                }
+                if resp.gained_focus() {
+                    self.doc.active_para = idx;
+                }
+                if resp.changed() {
+                    self.doc.dirty = true;
+                }
+
+                let cursor_idx: usize = output
+                    .cursor_range
+                    .map(|r| r.primary.index.into())
+                    .unwrap_or(0);
+                self.handle_para_flow(ui, idx, resp.has_focus(), cursor_idx);
+            });
             ui.add_space((4.0 * self.view.zoom).max(2.0));
+            idx += 1;
         }
+    }
+
+    fn handle_para_flow(
+        &mut self,
+        ui: &egui::Ui,
+        idx: usize,
+        has_focus: bool,
+        cursor_idx: usize,
+    ) {
+        if let Some(nl) = self.doc.paragraphs[idx].text.find('\n') {
+            self.split_paragraph_at(idx, nl);
+            return;
+        }
+        if !has_focus {
+            return;
+        }
+        if idx > 0 && cursor_idx == 0 && ui.input(|i| i.key_pressed(Key::Backspace)) {
+            self.merge_with_previous(idx);
+        } else if idx > 0 && cursor_idx == 0 && ui.input(|i| i.key_pressed(Key::ArrowUp)) {
+            self.doc.active_para = idx - 1;
+            self.pending_focus_para = Some(idx - 1);
+        } else if idx + 1 < self.doc.paragraphs.len()
+            && cursor_idx >= self.doc.paragraphs[idx].text.chars().count()
+            && ui.input(|i| i.key_pressed(Key::ArrowDown))
+        {
+            self.doc.active_para = idx + 1;
+            self.pending_focus_para = Some(idx + 1);
+        }
+    }
+
+    fn split_paragraph_at(&mut self, idx: usize, nl_byte: usize) {
+        self.doc.snapshot();
+        let current = &mut self.doc.paragraphs[idx];
+        let after = current.text[nl_byte + 1..].to_owned();
+        current.text.truncate(nl_byte);
+
+        let cur_list = current.list;
+        if cur_list != ListKind::None && current.text.is_empty() && after.is_empty() {
+            current.list = ListKind::None;
+            return;
+        }
+
+        let next = Paragraph {
+            text: after,
+            style: ParaStyle::Normal,
+            align: current.align,
+            list: cur_list,
+            bold: false,
+            italic: false,
+            underline: false,
+        };
+        self.doc.paragraphs.insert(idx + 1, next);
+        self.doc.active_para = idx + 1;
+        self.pending_focus_para = Some(idx + 1);
+    }
+
+    fn merge_with_previous(&mut self, idx: usize) {
+        if idx == 0 || idx >= self.doc.paragraphs.len() {
+            return;
+        }
+        self.doc.snapshot();
+        let removed = self.doc.paragraphs.remove(idx);
+        self.doc.paragraphs[idx - 1].text.push_str(&removed.text);
+        self.doc.active_para = idx - 1;
+        self.pending_focus_para = Some(idx - 1);
     }
 
     fn render_status_bar(&mut self, ui: &mut egui::Ui, tokens: &Tokens, t: &Strings) {

@@ -18,7 +18,6 @@ pub struct Tokens {
     pub text_muted: Color32,
     pub accent: Color32,
     pub accent_soft: Color32,
-    pub active_para_bg: Color32,
 }
 
 impl Tokens {
@@ -35,7 +34,6 @@ impl Tokens {
                 text_muted: Color32::from_rgb(94, 103, 118),
                 accent: Color32::from_rgb(43, 71, 181),
                 accent_soft: Color32::from_rgb(228, 234, 252),
-                active_para_bg: Color32::from_rgb(246, 248, 255),
             },
             ThemeMode::Dark => Self {
                 canvas_bg: Color32::from_rgb(22, 24, 29),
@@ -48,7 +46,6 @@ impl Tokens {
                 text_muted: Color32::from_rgb(154, 162, 176),
                 accent: Color32::from_rgb(108, 138, 245),
                 accent_soft: Color32::from_rgb(45, 56, 88),
-                active_para_bg: Color32::from_rgb(43, 48, 59),
             },
         }
     }
