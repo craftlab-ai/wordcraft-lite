@@ -164,6 +164,9 @@ td.hi{color:var(--lime);font-weight:700}
 
 /* CLI Box */
 .cli-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
+.demo-grid{display:grid;grid-template-columns:1fr .8fr;gap:36px;align-items:center;margin-top:26px}
+.phone{width:min(300px,80vw);margin:0 auto;border:6px solid var(--surface-2);border-radius:30px;overflow:hidden;background:#000;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.phone video{width:100%;height:auto;display:block}
 pre{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
   padding:22px;overflow-x:auto;font:500 14px/1.65 'JetBrains Mono',ui-monospace,monospace;color:#E5E7EB;
@@ -177,7 +180,7 @@ footer a{text-decoration:none}
 footer a:hover{color:var(--ink)}
 
 @media (max-width:920px){
-  .hero-grid,.pillars,.cli-grid{grid-template-columns:1fr}
+  .hero-grid,.pillars,.cli-grid,.demo-grid{grid-template-columns:1fr}
   .bar nav a.hide-sm{display:none}
 }
 </style>
@@ -193,6 +196,7 @@ footer a:hover{color:var(--ink)}
     </a>
     <nav>
       <a class="hide-sm" href="#pillars">Architecture</a>
+      <a class="hide-sm" href="#demo">Demo</a>
       <a class="hide-sm" href="#compare">vs WordCraft</a>
       <a class="hide-sm" href="#quickstart">Quickstart</a>
       <a class="go" href="https://github.com/craftlab-ai/wordcraft-lite">GitHub &rarr;</a>
@@ -252,6 +256,27 @@ footer a:hover{color:var(--ink)}
           <span class="idx">04 / SAFETY</span>
           <h3>Strict Guardrails</h3>
           <p><code>unsafe_code = "forbid"</code>, strict Clippy lints, bilingual PT-BR/EN strings, and Light/Dark tokens.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="demo">
+    <div class="wrap demo-grid">
+      <div>
+        <div class="kicker">60s Demo</div>
+        <h2>See WordCraft Lite in action.</h2>
+        <p class="lead">
+          A 1-minute vertical walkthrough of WordCraft Lite: pure-Rust <code>egui</code> interface, fluid A4 writing, multi-format codecs (<code>.docx</code>, <code>.odt</code>, <code>.rtf</code>, <code>.tex</code>, <code>.pdf</code>, <code>.md</code>), and headless CLI.
+        </p>
+        <div class="cta">
+          <a class="btn" href="assets/promo.mp4" download>Download MP4</a>
+          <a class="btn alt" href="https://github.com/craftlab-ai/wordcraft-lite/releases/tag/v0.1.0">Release v0.1.0</a>
+        </div>
+      </div>
+      <div>
+        <div class="phone">
+          <video src="assets/promo.mp4" poster="assets/preview.jpg" controls playsinline preload="metadata"></video>
         </div>
       </div>
     </div>

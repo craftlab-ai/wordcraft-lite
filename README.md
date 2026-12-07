@@ -20,6 +20,12 @@
 
 ---
 
+## 60s Promo Video
+
+Watch the 1-minute walkthrough on the [WordCraft Lite Landing Page](https://craftlab-ai.github.io/wordcraft-lite/#demo) or directly via [docs/assets/promo.mp4](docs/assets/promo.mp4).
+
+---
+
 ## Why WordCraft Lite?
 
 [WordCraft](https://github.com/storytold/wordcraft) is an ambitious pure-Rust word processor targeting full Microsoft Word parity across 17+ crates. **WordCraft Lite** distills that same engineering philosophy (pure Rust, `egui`, command-driven state, `unsafe_code = "forbid"`, theme tokens) into a **single-crate, minimal, fast-compiling desktop & CLI word processor** for everyday writing.
