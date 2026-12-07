@@ -16,7 +16,8 @@ pub struct WordCraftLiteApp {
     current_path: Option<PathBuf>,
     status_msg: Option<String>,
     pending_focus_para: Option<usize>,
-    select_all_doc: bool,
+    selection_range: Option<(usize, usize)>,
+    drag_anchor: Option<usize>,
 }
 
 impl Default for WordCraftLiteApp {
@@ -28,7 +29,8 @@ impl Default for WordCraftLiteApp {
             current_path: None,
             status_msg: None,
             pending_focus_para: None,
-            select_all_doc: false,
+            selection_range: None,
+            drag_anchor: None,
         }
     }
 }
@@ -63,16 +65,18 @@ impl WordCraftLiteApp {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if self.handle_select_all_actions(ctx) {
+        if self.handle_multi_selection_actions(ctx) {
+            return;
+        }
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::A)) && !self.doc.paragraphs.is_empty() {
+            self.selection_range = Some((0, self.doc.paragraphs.len() - 1));
             return;
         }
         let cmd_down = ctx.input(|i| i.modifiers.command);
         if !cmd_down {
             return;
         }
-        if ctx.input(|i| i.key_pressed(Key::A)) {
-            self.select_all_doc = true;
-        } else if ctx.input(|i| i.key_pressed(Key::B)) {
+        if ctx.input(|i| i.key_pressed(Key::B)) {
             cmd::execute(CommandId::FormatBold, &mut self.doc, &mut self.view);
         } else if ctx.input(|i| i.key_pressed(Key::I)) {
             cmd::execute(CommandId::FormatItalic, &mut self.doc, &mut self.view);
@@ -92,36 +96,56 @@ impl WordCraftLiteApp {
         }
     }
 
-    fn handle_select_all_actions(&mut self, ctx: &egui::Context) -> bool {
-        if !self.select_all_doc {
+    fn handle_multi_selection_actions(&mut self, ctx: &egui::Context) -> bool {
+        let Some((start, end)) = self.selection_range else {
             return false;
-        }
-        let cmd_down = ctx.input(|i| i.modifiers.command);
-        if ctx.input(|i| i.key_pressed(Key::Backspace) || i.key_pressed(Key::Delete)) {
-            self.clear_all_paragraphs();
+        };
+        if ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::NONE, Key::Backspace)
+                || i.consume_key(egui::Modifiers::NONE, Key::Delete)
+        }) {
+            self.delete_para_range(start, end);
             return true;
         }
-        if cmd_down && ctx.input(|i| i.key_pressed(Key::C)) {
-            ctx.copy_text(crate::formats::to_plain_text(&self.doc));
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::C)) {
+            ctx.copy_text(self.selected_plain_text(start, end));
             return true;
         }
-        if cmd_down && ctx.input(|i| i.key_pressed(Key::X)) {
-            ctx.copy_text(crate::formats::to_plain_text(&self.doc));
-            self.clear_all_paragraphs();
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::X)) {
+            ctx.copy_text(self.selected_plain_text(start, end));
+            self.delete_para_range(start, end);
             return true;
         }
         if ctx.input(|i| i.key_pressed(Key::Escape) || i.pointer.any_pressed()) {
-            self.select_all_doc = false;
+            self.selection_range = None;
         }
         false
     }
 
-    fn clear_all_paragraphs(&mut self) {
+    fn selected_plain_text(&self, start: usize, end: usize) -> String {
+        let lo = start.min(end);
+        let hi = start.max(end).min(self.doc.paragraphs.len().saturating_sub(1));
+        self.doc.paragraphs[lo..=hi]
+            .iter()
+            .map(|p| p.text.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
+    fn delete_para_range(&mut self, start: usize, end: usize) {
+        if self.doc.paragraphs.is_empty() {
+            return;
+        }
         self.doc.snapshot();
-        self.doc.paragraphs = vec![Paragraph::default()];
-        self.doc.active_para = 0;
-        self.pending_focus_para = Some(0);
-        self.select_all_doc = false;
+        let lo = start.min(end);
+        let hi = start.max(end).min(self.doc.paragraphs.len() - 1);
+        self.doc.paragraphs.drain(lo..=hi);
+        if self.doc.paragraphs.is_empty() {
+            self.doc.paragraphs.push(Paragraph::default());
+        }
+        self.doc.active_para = lo.min(self.doc.paragraphs.len() - 1);
+        self.pending_focus_para = Some(self.doc.active_para);
+        self.selection_range = None;
     }
 
     fn render_top_bars(&mut self, ui: &mut egui::Ui, tokens: &Tokens, t: &Strings) {
@@ -377,7 +401,10 @@ impl WordCraftLiteApp {
                     Align::Right => Align2::RIGHT_TOP,
                 };
 
-                let row_bg = if self.select_all_doc {
+                let is_selected = self
+                    .selection_range
+                    .is_some_and(|(a, b)| idx >= a.min(b) && idx <= a.max(b));
+                let row_bg = if is_selected {
                     tokens.accent_soft
                 } else {
                     egui::Color32::TRANSPARENT
@@ -396,6 +423,19 @@ impl WordCraftLiteApp {
                 }).inner;
 
                 let resp = output.response;
+                if ui.input(|i| i.pointer.primary_pressed()) && resp.hovered() {
+                    self.drag_anchor = Some(idx);
+                }
+                if ui.input(|i| i.pointer.primary_down())
+                    && resp.hovered()
+                    && let Some(anchor) = self.drag_anchor
+                    && anchor != idx
+                {
+                    self.selection_range = Some((anchor, idx));
+                }
+                if ui.input(|i| i.pointer.primary_released()) {
+                    self.drag_anchor = None;
+                }
                 if self.pending_focus_para == Some(idx) {
                     resp.request_focus();
                     self.pending_focus_para = None;
