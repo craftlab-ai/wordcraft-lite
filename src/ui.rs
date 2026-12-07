@@ -341,6 +341,7 @@ impl WordCraftLiteApp {
                 let output = TextEdit::multiline(&mut self.doc.paragraphs[idx].text)
                     .id_source(("para_edit", idx))
                     .frame(Frame::NONE)
+                    .background_color(egui::Color32::TRANSPARENT)
                     .font(font)
                     .text_color(text_color)
                     .align(align)
