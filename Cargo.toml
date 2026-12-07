@@ -6,7 +6,7 @@ license = "MIT OR Apache-2.0"
 description = "Lightweight pure-Rust word processor inspired by WordCraft and craft-skills AGENTS.md"
 
 [dependencies]
-eframe = "0.37"
+eframe = { version = "0.37", default-features = false, features = ["default_fonts", "glow", "accesskit", "clipboard", "links"] }
 egui = "0.37"
 rfd = "0.17"
 serde = { version = "1", features = ["derive"] }
