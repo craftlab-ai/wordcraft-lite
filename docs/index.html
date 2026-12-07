@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WordCraft Lite — Fast, Pure-Rust Lightweight Word Processor · CraftLab AI</title>
+<meta name="description" content="WordCraft Lite is an ultra-lightweight, open-source desktop and CLI word processor built in pure Rust with egui/eframe. Inspired by WordCraft, supporting .docx, Markdown, HTML, and A4 editing without Electron or JS.">
+<meta name="keywords" content="wordcraft, wordcraft lite, rust word processor, egui, eframe, docx rust, ooxml, markdown editor, lightweight word processor, craftlab ai">
+<link rel="canonical" href="https://craftlab-ai.github.io/wordcraft-lite/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CraftLab AI">
+<meta property="og:title" content="WordCraft Lite — Pure-Rust Lightweight Word Processor">
+<meta property="og:description" content="Focused A4 writing, live outline, .docx / .md / .html support, and headless CLI in a single pure-Rust crate.">
+<meta property="og:url" content="https://craftlab-ai.github.io/wordcraft-lite/">
+<meta property="og:image" content="https://craftlab-ai.github.io/wordcraft-lite/assets/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="WordCraft Lite — Pure-Rust Lightweight Word Processor">
+<meta name="twitter:description" content="Inspired by WordCraft. Built in pure Rust with egui, command-driven architecture, and zero bloat.">
+<meta name="twitter:image" content="https://craftlab-ai.github.io/wordcraft-lite/assets/preview.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "WordCraft Lite",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Windows, macOS, Linux",
+      "softwareVersion": "0.1.0",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://craftlab-ai.github.io/wordcraft-lite/",
+      "downloadUrl": "https://github.com/craftlab-ai/wordcraft-lite",
+      "screenshot": "https://craftlab-ai.github.io/wordcraft-lite/assets/preview.jpg",
+      "description": "Lightweight, pure-Rust desktop and CLI word processor inspired by WordCraft, featuring A4 page layout, outline navigation, and .docx / Markdown / HTML support.",
+      "author": {
+        "@type": "Organization",
+        "@id": "https://craftlab-ai.github.io/#org",
+        "name": "CraftLab AI",
+        "url": "https://craftlab-ai.github.io/"
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "wordcraft-lite",
+      "codeRepository": "https://github.com/craftlab-ai/wordcraft-lite",
+      "programmingLanguage": "Rust",
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://craftlab-ai.github.io/wordcraft-lite/"
+    }
+  ]
+}
+</script>
+<style>
+:root{
+  --bg:#0A0A0B;
+  --surface:#121316;
+  --surface-2:#191B20;
+  --ink:#F6F7F2;
+  --muted:#A1A7B3;
+  --line:#252830;
+  --lime:#C8F542;
+  --lime-ink:#0A0A0B;
+  --radius:16px;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{
+  font:500 17px/1.6 'Inter',system-ui,-apple-system,Segoe UI,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+  background-size:36px 36px;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+
+/* Top bar */
+.bar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(10,10,11,.88);
+  backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.bar .wrap{display:flex;justify-content:space-between;align-items:center;height:66px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 17px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em}
+.brand .dot{width:10px;height:10px;border-radius:3px;background:var(--lime);display:inline-block}
+.brand span.subbrand{color:var(--muted);font-weight:600}
+.bar nav{display:flex;gap:24px;align-items:center;font:600 13px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bar nav a{text-decoration:none;transition:color .15s}
+.bar nav a:hover{color:var(--ink)}
+.bar .go{
+  background:var(--lime);color:var(--lime-ink);
+  padding:8px 15px;border-radius:10px;font-weight:800;
+}
+.bar .go:hover{color:var(--lime-ink);opacity:.92}
+
+/* Hero */
+.hero{padding:84px 0 64px}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:42px;align-items:center}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;
+  font:700 12px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;
+  border:1px solid var(--line);border-radius:999px;padding:6px 14px;
+  background:var(--surface);color:var(--lime);margin-bottom:22px;
+}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);display:inline-block}
+h1{font:800 clamp(38px,5.4vw,64px)/1.03 'Inter',system-ui,sans-serif;letter-spacing:-.035em}
+h1 .accent{color:var(--lime)}
+.sub{margin-top:20px;max-width:38em;font-size:18px;color:var(--muted);line-height:1.58}
+.cta{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  border:1.5px solid var(--lime);border-radius:12px;padding:12px 20px;
+  font:700 15px 'Inter',system-ui,sans-serif;text-decoration:none;
+  background:var(--lime);color:var(--lime-ink);cursor:pointer;transition:transform .15s,opacity .15s;
+}
+.btn:hover{transform:translateY(-1px);opacity:.94}
+.btn.alt{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.alt:hover{border-color:#3b404d}
+
+.shot-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px;box-shadow:0 24px 60px rgba(0,0,0,.55);
+}
+.shot-card img{width:100%;height:auto;border-radius:10px;display:block}
+.shot-cap{
+  margin-top:10px;font:600 12px 'JetBrains Mono',ui-monospace,monospace;
+  color:var(--muted);display:flex;justify-content:space-between;padding:0 4px;
+}
+
+/* Sections */
+section{padding:72px 0;border-top:1px solid var(--line)}
+.kicker{font:700 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--lime);margin-bottom:12px}
+h2{font:800 clamp(28px,3.8vw,42px)/1.08 'Inter',system-ui,sans-serif;letter-spacing:-.025em;margin-bottom:16px;max-width:22em}
+.lead{max-width:44em;font-size:18px;color:var(--muted)}
+
+/* Pillars grid */
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:34px}
+.pillar{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;display:flex;flex-direction:column;gap:10px;
+}
+.pillar .idx{font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--lime)}
+.pillar h3{font:800 19px 'Inter',system-ui,sans-serif}
+.pillar p{font-size:14.5px;color:var(--muted);line-height:1.5}
+
+/* Comparison table */
+.cmp-wrap{
+  margin-top:30px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;
+}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:16px 20px;text-align:left;border-bottom:1px solid var(--line)}
+th{font:700 12px 'JetBrains Mono',ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);background:var(--surface-2)}
+tr:last-child td{border-bottom:0}
+td.hi{color:var(--lime);font-weight:700}
+
+/* CLI Box */
+.cli-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:30px}
+pre{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;overflow-x:auto;font:500 14px/1.65 'JetBrains Mono',ui-monospace,monospace;color:#E5E7EB;
+}
+.code-title{font:700 12px 'JetBrains Mono',ui-monospace,monospace;color:var(--lime);margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em}
+
+/* Footer */
+footer{border-top:1px solid var(--line);padding:40px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--ink)}
+
+@media (max-width:920px){
+  .hero-grid,.pillars,.cli-grid{grid-template-columns:1fr}
+  .bar nav a.hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="https://craftlab-ai.github.io/">
+      <span class="dot"></span>
+      <span>CraftLab AI</span>
+      <span class="subbrand">/ wordcraft-lite</span>
+    </a>
+    <nav>
+      <a class="hide-sm" href="#pillars">Architecture</a>
+      <a class="hide-sm" href="#compare">vs WordCraft</a>
+      <a class="hide-sm" href="#quickstart">Quickstart</a>
+      <a class="go" href="https://github.com/craftlab-ai/wordcraft-lite">GitHub &rarr;</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" style="border-top:0">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="pill">Pure Rust &middot; egui &middot; OOXML &middot; MIT/Apache-2.0</span>
+        <h1>A lighter <span class="accent">WordCraft</span> built for speed.</h1>
+        <p class="sub">
+          Inspired by <a href="https://github.com/storytold/wordcraft" style="text-decoration:underline">storytold/wordcraft</a>,
+          <strong>WordCraft Lite</strong> distills the Craft pure-Rust architecture into a single-crate desktop &amp; CLI word processor — zero Electron, zero JavaScript, zero bloat.
+        </p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/craftlab-ai/wordcraft-lite">Get WordCraft Lite</a>
+          <a class="btn alt" href="#quickstart">Run with Cargo</a>
+        </div>
+      </div>
+      <div class="shot-card">
+        <img src="assets/preview.jpg" alt="WordCraft Lite clean A4 workspace with collapsible outline and single-row toolbar">
+        <div class="shot-cap">
+          <span>egui / eframe native GPU UI</span>
+          <span>A4 Canvas &middot; Light &amp; Dark</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pillars">
+    <div class="wrap">
+      <div class="kicker">Engineering DNA</div>
+      <h2>Same Craft discipline. Fraction of the footprint.</h2>
+      <p class="lead">
+        Built strictly following the Craft <code>AGENTS.md</code> rules: pure Rust, command-driven state, centralized theme tokens, and <code>unsafe_code = "forbid"</code>.
+      </p>
+      <div class="pillars">
+        <div class="pillar">
+          <span class="idx">01 / PURE RUST</span>
+          <h3>No WebView Overhead</h3>
+          <p>Native GPU rendering via <code>eframe</code> &amp; <code>egui</code>. Instant startup, low memory, no Electron or Tauri.</p>
+        </div>
+        <div class="pillar">
+          <span class="idx">02 / COMMANDS</span>
+          <h3>Unified GUI &amp; CLI</h3>
+          <p>Every toolbar button and shortcut routes through <code>cmd::execute</code>, powering both UI and headless CLI.</p>
+        </div>
+        <div class="pillar">
+          <span class="idx">03 / FORMATS</span>
+          <h3>Native .docx &amp; .md</h3>
+          <p>Reads and writes valid OOXML <code>.docx</code> via <code>zip</code> + <code>quick-xml</code>, plus Markdown, TXT, and A4 HTML.</p>
+        </div>
+        <div class="pillar">
+          <span class="idx">04 / SAFETY</span>
+          <h3>Strict Guardrails</h3>
+          <p><code>unsafe_code = "forbid"</code>, strict Clippy lints, bilingual PT-BR/EN strings, and Light/Dark tokens.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="kicker">Comparison</div>
+      <h2>WordCraft vs. WordCraft Lite</h2>
+      <p class="lead">Choose full Microsoft Word parity or a fast single-crate editor focused on daily writing and document conversion.</p>
+      <div class="cmp-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>WordCraft (Full)</th>
+              <th>WordCraft Lite</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Workspace Size</td>
+              <td>17+ crates, 422 commands</td>
+              <td class="hi">1 crate, 7 source files</td>
+            </tr>
+            <tr>
+              <td>UI &amp; Language</td>
+              <td>Pure Rust (<code>egui</code> / <code>eframe</code>)</td>
+              <td class="hi">Pure Rust (<code>egui</code> / <code>eframe</code>)</td>
+            </tr>
+            <tr>
+              <td>Supported Formats</td>
+              <td>.docx, .doc, .odt, .rtf, .tex, .pdf</td>
+              <td class="hi">.docx (OOXML), .md, .txt, .html</td>
+            </tr>
+            <tr>
+              <td>Toolbar &amp; Workspace</td>
+              <td>Multi-tab Ribbon, Zotero, Mail Merge, Track Changes</td>
+              <td class="hi">Single-row toolbar, A4 page, Outline, Undo/Redo</td>
+            </tr>
+            <tr>
+              <td>Headless Automation</td>
+              <td><code>wordcraft-cli</code> + MCP server</td>
+              <td class="hi"><code>--commands</code> &amp; <code>--convert</code> CLI</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <div class="wrap">
+      <div class="kicker">Quickstart</div>
+      <h2>Build &amp; run in seconds.</h2>
+      <div class="cli-grid">
+        <div>
+          <div class="code-title">Desktop App (GUI)</div>
+          <pre>git clone https://github.com/craftlab-ai/wordcraft-lite.git
+cd wordcraft-lite
+cargo run --release</pre>
+        </div>
+        <div>
+          <div class="code-title">Headless CLI &amp; Checks</div>
+          <pre>cargo run -- --commands
+cargo run -- --convert README.md output.docx
+cargo test &amp;&amp; cargo clippy --all-targets -- -D warnings</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><strong>CraftLab AI</strong> &mdash; WordCraft Lite &middot; MIT OR Apache-2.0</span>
+    <span>
+      <a href="https://craftlab-ai.github.io/">CraftLab Portal</a> &middot;
+      <a href="https://github.com/craftlab-ai/wordcraft-lite">GitHub</a> &middot;
+      <a href="https://github.com/storytold/wordcraft">WordCraft Upstream</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>
