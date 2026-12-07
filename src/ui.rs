@@ -6,7 +6,7 @@ use egui::{Align as EguiAlign, Align2, FontId, Frame, Key, Layout, Margin, RichT
 use crate::cmd::{self, CommandId, ViewState};
 use crate::doc::{Align, Document, ListKind, ParaStyle, Paragraph};
 use crate::formats::{load_document, save_document};
-use crate::i18n::{Locale, Strings, strings};
+use crate::i18n::{Locale, Strings, strings, style_label};
 use crate::theme::{ThemeMode, Tokens};
 
 pub struct WordCraftLiteApp {
@@ -23,7 +23,7 @@ impl Default for WordCraftLiteApp {
         Self {
             doc: Document::sample(),
             view: ViewState::default(),
-            locale: Locale::PtBr,
+            locale: Locale::En,
             current_path: None,
             status_msg: None,
             pending_focus_para: None,
@@ -133,13 +133,13 @@ impl WordCraftLiteApp {
                     cmd::execute(CommandId::ViewToggleOutline, &mut self.doc, &mut self.view);
                 }
                 let lang_label = match self.locale {
-                    Locale::PtBr => "PT-BR",
                     Locale::En => "EN",
+                    Locale::PtBr => "PT-BR",
                 };
                 if ui.button(lang_label).clicked() {
                     self.locale = match self.locale {
-                        Locale::PtBr => Locale::En,
                         Locale::En => Locale::PtBr,
+                        Locale::PtBr => Locale::En,
                     };
                 }
             });
@@ -150,7 +150,7 @@ impl WordCraftLiteApp {
         let active = self.doc.active().cloned().unwrap_or_default();
         ui.horizontal_wrapped(|ui| {
             egui::ComboBox::from_id_salt("style_combo")
-                .selected_text(active.style.label())
+                .selected_text(style_label(active.style, self.locale))
                 .show_ui(ui, |ui| {
                     for style in [
                         ParaStyle::Normal,
@@ -159,7 +159,10 @@ impl WordCraftLiteApp {
                         ParaStyle::Heading1,
                         ParaStyle::Heading2,
                     ] {
-                        if ui.selectable_label(active.style == style, style.label()).clicked() {
+                        if ui
+                            .selectable_label(active.style == style, style_label(style, self.locale))
+                            .clicked()
+                        {
                             cmd::execute(CommandId::StyleSet(style), &mut self.doc, &mut self.view);
                         }
                     }
@@ -470,15 +473,16 @@ impl WordCraftLiteApp {
     }
 
     fn open_dialog(&mut self) {
+        let t = strings(self.locale);
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("Documents", &["docx", "odt", "rtf", "tex", "md", "txt"])
+            .add_filter(t.filter_documents, &["docx", "odt", "rtf", "tex", "md", "txt"])
             .pick_file()
         {
             match load_document(&path) {
                 Ok(doc) => {
                     self.doc = doc;
                     self.current_path = Some(path);
-                    self.status_msg = Some("Opened".to_owned());
+                    self.status_msg = Some(t.opened_msg.to_owned());
                 }
                 Err(err) => self.status_msg = Some(err.to_string()),
             }
@@ -486,6 +490,7 @@ impl WordCraftLiteApp {
     }
 
     fn save_dialog(&mut self) {
+        let t = strings(self.locale);
         let target = self.current_path.clone().or_else(|| {
             rfd::FileDialog::new()
                 .set_file_name(&self.doc.name)
@@ -504,7 +509,7 @@ impl WordCraftLiteApp {
                 Ok(()) => {
                     self.doc.dirty = false;
                     self.current_path = Some(path);
-                    self.status_msg = Some("Saved".to_owned());
+                    self.status_msg = Some(t.saved_msg.to_owned());
                 }
                 Err(err) => self.status_msg = Some(err.to_string()),
             }

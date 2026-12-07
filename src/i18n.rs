@@ -1,3 +1,5 @@
+use crate::doc::ParaStyle;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Locale {
     En,
@@ -29,13 +31,29 @@ pub struct Strings {
     pub delete_paragraph: &'static str,
     pub move_up: &'static str,
     pub move_down: &'static str,
+    pub opened_msg: &'static str,
+    pub saved_msg: &'static str,
+    pub filter_documents: &'static str,
+}
+
+pub fn style_label(style: ParaStyle, locale: Locale) -> &'static str {
+    match locale {
+        Locale::En => style.label(),
+        Locale::PtBr => match style {
+            ParaStyle::Title => "Título",
+            ParaStyle::Subtitle => "Subtítulo",
+            ParaStyle::Heading1 => "Título 1",
+            ParaStyle::Heading2 => "Título 2",
+            ParaStyle::Normal => "Normal",
+        },
+    }
 }
 
 pub fn strings(locale: Locale) -> Strings {
     match locale {
         Locale::En => Strings {
             app_title: "WordCraft Lite",
-            outline: "Outline",
+            outline: "Navigation",
             new_doc: "New",
             open_doc: "Open",
             save_doc: "Save",
@@ -47,17 +65,20 @@ pub fn strings(locale: Locale) -> Strings {
             align_left: "Left",
             align_center: "Center",
             align_right: "Right",
-            bullet_list: "• List",
-            numbered_list: "1. List",
+            bullet_list: "• Bullets",
+            numbered_list: "1. Numbering",
             words_label: "words",
             chars_label: "chars",
             page_label: "Page",
             toggle_theme: "Theme",
-            toggle_outline: "Outline",
+            toggle_outline: "Navigation",
             add_paragraph: "+ Paragraph",
             delete_paragraph: "Delete",
             move_up: "Up",
             move_down: "Down",
+            opened_msg: "Opened",
+            saved_msg: "Saved",
+            filter_documents: "Documents",
         },
         Locale::PtBr => Strings {
             app_title: "WordCraft Lite",
@@ -73,8 +94,8 @@ pub fn strings(locale: Locale) -> Strings {
             align_left: "Esq",
             align_center: "Centro",
             align_right: "Dir",
-            bullet_list: "• Lista",
-            numbered_list: "1. Lista",
+            bullet_list: "• Marcadores",
+            numbered_list: "1. Numeração",
             words_label: "palavras",
             chars_label: "caracteres",
             page_label: "Página",
@@ -84,6 +105,9 @@ pub fn strings(locale: Locale) -> Strings {
             delete_paragraph: "Remover",
             move_up: "Subir",
             move_down: "Descer",
+            opened_msg: "Aberto",
+            saved_msg: "Salvo",
+            filter_documents: "Documentos",
         },
     }
 }
