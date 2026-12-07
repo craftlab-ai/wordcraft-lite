@@ -384,7 +384,7 @@ impl WordCraftLiteApp {
 
     fn open_dialog(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
-            .add_filter("Documents", &["docx", "md", "txt"])
+            .add_filter("Documents", &["docx", "odt", "rtf", "tex", "md", "txt"])
             .pick_file()
         {
             match load_document(&path) {
@@ -403,6 +403,10 @@ impl WordCraftLiteApp {
             rfd::FileDialog::new()
                 .set_file_name(&self.doc.name)
                 .add_filter("Word Document", &["docx"])
+                .add_filter("OpenDocument Text", &["odt"])
+                .add_filter("Rich Text Format", &["rtf"])
+                .add_filter("LaTeX", &["tex"])
+                .add_filter("PDF", &["pdf"])
                 .add_filter("Markdown", &["md"])
                 .add_filter("HTML", &["html"])
                 .add_filter("Plain Text", &["txt"])

@@ -43,7 +43,7 @@ fn run_cli(args: &[String]) {
             println!("Usage:");
             println!("  wordcraft-lite                  Launch GUI");
             println!("  wordcraft-lite --commands       List registered commands");
-            println!("  wordcraft-lite --convert IN OUT Convert between .docx, .md, .txt, .html");
+            println!("  wordcraft-lite --convert IN OUT Convert between .docx, .odt, .rtf, .tex, .pdf, .md, .txt, .html");
         }
     }
 }

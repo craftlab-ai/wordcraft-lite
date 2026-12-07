@@ -13,7 +13,7 @@
 <p align="center">
   <img alt="Written in Rust" src="https://img.shields.io/badge/written%20in-Rust-C8F542?style=flat-square&logo=rust&logoColor=0A0A0B">
   <img alt="GUI: egui / eframe" src="https://img.shields.io/badge/UI-egui%20%2F%20eframe-191B20?style=flat-square">
-  <img alt="Formats: DOCX · MD · TXT · HTML" src="https://img.shields.io/badge/formats-.docx%20%C2%B7%20.md%20%C2%B7%20.txt%20%C2%B7%20.html-191B20?style=flat-square">
+  <img alt="Formats: DOCX · ODT · RTF · TEX · PDF · MD · HTML" src="https://img.shields.io/badge/formats-.docx%20%C2%B7%20.odt%20%C2%B7%20.rtf%20%C2%B7%20.tex%20%C2%B7%20.pdf%20%C2%B7%20.md-191B20?style=flat-square">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-2b47b5?style=flat-square">
   <a href="https://craftlab-ai.github.io/wordcraft-lite/"><img alt="Landing Page" src="https://img.shields.io/badge/CraftLab%20AI-Landing%20Page-C8F542?style=flat-square"></a>
 </p>
@@ -29,7 +29,7 @@
 | **Architecture** | 17+ workspace crates | **1 single Rust crate** (7 source files) |
 | **UI Engine** | Pure Rust (`egui` / `eframe`) | **Pure Rust (`egui` / `eframe`)** |
 | **JS / Electron / WebView** | None | **None** |
-| **Formats** | `.docx`, `.doc`, `.odt`, `.rtf`, `.tex`, `.pdf` | **`.docx` (OOXML), `.md`, `.txt`, `.html` (A4 print)** |
+| **Formats** | `.docx`, `.doc`, `.odt`, `.rtf`, `.tex`, `.pdf` | **`.docx`, `.odt`, `.rtf`, `.tex`, `.pdf` (export), `.md`, `.html`, `.txt`** |
 | **Editing** | Full ribbon, Track Changes, Mail Merge, Zotero | **Single-row toolbar, A4 canvas, Outline, Undo/Redo** |
 | **Automation / CLI** | `wordcraft-cli` + MCP server | **`--commands` & `--convert` headless CLI** |
 | **Safety** | `unsafe_code = "forbid"` | **`unsafe_code = "forbid"` + strict Clippy** |
@@ -42,7 +42,7 @@
 - **Streamlined Single-Row Toolbar:** Style selector (`Title`, `Subtitle`, `Heading 1`, `Heading 2`, `Normal`), Bold (`Ctrl+B`), Italic (`Ctrl+I`), Underline (`Ctrl+U`), Alignment, Bullet & Numbered Lists.
 - **Collapsible Outline (*Estrutura*):** Live heading tree to jump across sections instantly.
 - **Command-Driven Core:** Every UI action routes through `cmd::execute(...)`, keeping GUI and CLI behavior unified.
-- **Zero-Bloat `.docx` Support:** Reads and writes valid OOXML `.docx` files using `zip` + `quick-xml`, plus `.md`, `.txt`, and printable `.html`.
+- **Zero-Bloat Multi-Format Support:** Reads and writes `.docx` (OOXML), `.odt` (OpenDocument), `.rtf`, `.tex` (LaTeX), `.md`, `.txt`, plus exports A4 `.pdf` and printable `.html` with **zero extra dependencies**.
 - **Bilingual UI:** Instant toggle between `PT-BR` and `EN`.
 
 ---
