@@ -91,6 +91,7 @@ wordcraft-lite/
 
 - **Landing Page:** https://craftlab-ai.github.io/wordcraft-lite/
 - **CraftLab AI Portal:** https://craftlab-ai.github.io/
+- **Changelog & Releases:** [CHANGELOG.md](CHANGELOG.md) · [v0.1.0](https://github.com/craftlab-ai/wordcraft-lite/releases/tag/v0.1.0)
 - **Inspired by:** https://github.com/storytold/wordcraft
 
 ## License
