@@ -423,18 +423,27 @@ impl WordCraftLiteApp {
                 }).inner;
 
                 let resp = output.response;
-                if ui.input(|i| i.pointer.primary_pressed()) && resp.hovered() {
-                    self.drag_anchor = Some(idx);
-                }
-                if ui.input(|i| i.pointer.primary_down())
-                    && resp.hovered()
-                    && let Some(anchor) = self.drag_anchor
-                    && anchor != idx
-                {
-                    self.selection_range = Some((anchor, idx));
+                if let Some(pos) = ui.ctx().pointer_latest_pos() {
+                    let row_rect = egui::Rect::from_min_max(
+                        egui::pos2(resp.rect.left(), resp.rect.top() - 4.0),
+                        egui::pos2(resp.rect.right(), resp.rect.bottom() + 4.0),
+                    );
+                    if row_rect.contains(pos) {
+                        if ui.input(|i| i.pointer.primary_pressed()) {
+                            self.drag_anchor = Some(idx);
+                        } else if ui.input(|i| i.pointer.primary_down())
+                            && let Some(anchor) = self.drag_anchor
+                            && anchor != idx
+                        {
+                            self.selection_range = Some((anchor, idx));
+                        }
+                    }
                 }
                 if ui.input(|i| i.pointer.primary_released()) {
                     self.drag_anchor = None;
+                }
+                if is_selected && resp.has_focus() {
+                    resp.surrender_focus();
                 }
                 if self.pending_focus_para == Some(idx) {
                     resp.request_focus();
