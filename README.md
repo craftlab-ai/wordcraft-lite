@@ -22,7 +22,13 @@
 
 ## 60s Promo Video
 
-Watch the 1-minute walkthrough on the [WordCraft Lite Landing Page](https://craftlab-ai.github.io/wordcraft-lite/#demo) or directly via [docs/assets/promo.mp4](docs/assets/promo.mp4).
+<p align="center">
+  <a href="https://craftlab-ai.github.io/wordcraft-lite/#demo">
+    <img src="docs/assets/promo.gif" alt="WordCraft Lite 60s Promo Video" width="300">
+  </a>
+  <br>
+  <sub><b>Click to watch the full 60s narrated video with audio</b> on the <a href="https://craftlab-ai.github.io/wordcraft-lite/#demo">Landing Page</a> or <a href="docs/assets/promo.mp4">download promo.mp4</a>.</sub>
+</p>
 
 ---
 
