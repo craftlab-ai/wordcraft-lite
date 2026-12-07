@@ -16,6 +16,7 @@ pub struct WordCraftLiteApp {
     current_path: Option<PathBuf>,
     status_msg: Option<String>,
     pending_focus_para: Option<usize>,
+    select_all_doc: bool,
 }
 
 impl Default for WordCraftLiteApp {
@@ -27,6 +28,7 @@ impl Default for WordCraftLiteApp {
             current_path: None,
             status_msg: None,
             pending_focus_para: None,
+            select_all_doc: false,
         }
     }
 }
@@ -61,11 +63,16 @@ impl WordCraftLiteApp {
     }
 
     fn handle_shortcuts(&mut self, ctx: &egui::Context) {
+        if self.handle_select_all_actions(ctx) {
+            return;
+        }
         let cmd_down = ctx.input(|i| i.modifiers.command);
         if !cmd_down {
             return;
         }
-        if ctx.input(|i| i.key_pressed(Key::B)) {
+        if ctx.input(|i| i.key_pressed(Key::A)) {
+            self.select_all_doc = true;
+        } else if ctx.input(|i| i.key_pressed(Key::B)) {
             cmd::execute(CommandId::FormatBold, &mut self.doc, &mut self.view);
         } else if ctx.input(|i| i.key_pressed(Key::I)) {
             cmd::execute(CommandId::FormatItalic, &mut self.doc, &mut self.view);
@@ -83,6 +90,38 @@ impl WordCraftLiteApp {
         } else if ctx.input(|i| i.key_pressed(Key::O)) {
             self.open_dialog();
         }
+    }
+
+    fn handle_select_all_actions(&mut self, ctx: &egui::Context) -> bool {
+        if !self.select_all_doc {
+            return false;
+        }
+        let cmd_down = ctx.input(|i| i.modifiers.command);
+        if ctx.input(|i| i.key_pressed(Key::Backspace) || i.key_pressed(Key::Delete)) {
+            self.clear_all_paragraphs();
+            return true;
+        }
+        if cmd_down && ctx.input(|i| i.key_pressed(Key::C)) {
+            ctx.copy_text(crate::formats::to_plain_text(&self.doc));
+            return true;
+        }
+        if cmd_down && ctx.input(|i| i.key_pressed(Key::X)) {
+            ctx.copy_text(crate::formats::to_plain_text(&self.doc));
+            self.clear_all_paragraphs();
+            return true;
+        }
+        if ctx.input(|i| i.key_pressed(Key::Escape) || i.pointer.any_pressed()) {
+            self.select_all_doc = false;
+        }
+        false
+    }
+
+    fn clear_all_paragraphs(&mut self) {
+        self.doc.snapshot();
+        self.doc.paragraphs = vec![Paragraph::default()];
+        self.doc.active_para = 0;
+        self.pending_focus_para = Some(0);
+        self.select_all_doc = false;
     }
 
     fn render_top_bars(&mut self, ui: &mut egui::Ui, tokens: &Tokens, t: &Strings) {
@@ -338,16 +377,23 @@ impl WordCraftLiteApp {
                     Align::Right => Align2::RIGHT_TOP,
                 };
 
-                let output = TextEdit::multiline(&mut self.doc.paragraphs[idx].text)
-                    .id_source(("para_edit", idx))
-                    .frame(Frame::NONE)
-                    .background_color(egui::Color32::TRANSPARENT)
-                    .font(font)
-                    .text_color(text_color)
-                    .align(align)
-                    .desired_width(text_width)
-                    .desired_rows(1)
-                    .show(ui);
+                let row_bg = if self.select_all_doc {
+                    tokens.accent_soft
+                } else {
+                    egui::Color32::TRANSPARENT
+                };
+                let output = Frame::new().fill(row_bg).show(ui, |ui| {
+                    TextEdit::multiline(&mut self.doc.paragraphs[idx].text)
+                        .id_source(("para_edit", idx))
+                        .frame(Frame::NONE)
+                        .background_color(egui::Color32::TRANSPARENT)
+                        .font(font)
+                        .text_color(text_color)
+                        .align(align)
+                        .desired_width(text_width)
+                        .desired_rows(1)
+                        .show(ui)
+                }).inner;
 
                 let resp = output.response;
                 if self.pending_focus_para == Some(idx) {
